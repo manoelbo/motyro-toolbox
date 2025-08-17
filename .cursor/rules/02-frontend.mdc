@@ -1,0 +1,38 @@
+---
+globs: frontend/**
+description: Regras para o frontend Astro/Storybook/Tailwind do Motyro Toolbox
+---
+
+### Princípios
+- **Design System primeiro**: lapidar átomos e moléculas antes de páginas.
+- **Storybook** como fonte de verdade dos componentes; desenvolver e testar lá antes de integrar.
+- **Reuso máximo**: evitar estilos ad-hoc; preferir tokens no Tailwind.
+
+### Referências
+- [Design_System.md](mdc:Design_System.md)
+
+### Tokens (Tailwind)
+- Paleta: `primary`, `secondary`, `neutral`, `accent`, `success`, `warning`, `error`.
+- Tipografia: títulos (ex: Montserrat), corpo (ex: Inter) e escala tipográfica consistente.
+- Espaçamento: baseado em `rem` e semântica consistente.
+
+### Componentes
+- Átomos: Botão, Tag/Pill, Ícone, Input, Logo, Elementos de Texto.
+- Moléculas: Card de Ferramenta, Campo de Busca, Controle de Filtro, Bloco de Instrução.
+- Organismos: Header, Footer, Grid de Ferramentas, Barra de Filtros, Interface de Busca IA, Conteúdo da Ferramenta.
+
+### Fluxo de Trabalho
+1. Criar/ajustar tokens no `tailwind.config`.
+2. Implementar átomos → moléculas → organismos em `frontend/src/components`.
+3. Documentar e testar cada componente no Storybook com variações/estados.
+4. Integrar em `pages` e `layouts` somente após cobertura no Storybook.
+5. Acessibilidade: foco visível, navegação por teclado, alt text, contraste AA.
+
+### Páginas
+- Homepage: Header, Busca IA, Barra de Filtros, Grid, Footer.
+- Detalhe: Header, Conteúdo da Ferramenta, Footer.
+
+### Qualidade
+- TypeScript em componentes e utilitários.
+- Performance: imagens otimizadas (`.webp`), carregamento sob demanda quando possível.
+- Consistência visual e semântica (HTML correto, ARIA quando necessário).

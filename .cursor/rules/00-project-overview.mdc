@@ -1,0 +1,46 @@
+---
+alwaysApply: true
+description: Guia geral do projeto Motyro Toolbox (stack, organização, roadmap)
+---
+
+### Visão Geral
+
+Este repositório é um monorepo do projeto Motyro Toolbox — uma plataforma digital de ferramentas de facilitação da Motyro. Consulte os documentos base para detalhes completos:
+- [Arquiteto_de_Software.md](mdc:Arquiteto_de_Software.md)
+- [PRD_Motyro_Toolbox.md](mdc:PRD_Motyro_Toolbox.md)
+
+### Stack Principal
+- **Frontend**: Astro (SSG) + Tailwind CSS + Storybook
+- **Backend (CMS)**: Payload CMS (Node.js/Express)
+- **Banco de Dados**: PostgreSQL (Supabase) com `pgvector` para busca semântica
+- **Infra/Deploy**: Render (frontend estático + serviço Node), GitHub (repo/PRs/CI)
+- **IA**: OpenAI API (texto/embeddings), RunwayML API (imagens)
+- **Linguagem**: TypeScript end-to-end
+
+### Organização do Monorepo
+```
+motyro-toolbox/
+├── backend/   # Payload CMS: collections, components (admin), endpoints
+│   └── src/
+├── frontend/  # Astro: pages, layouts, components, Storybook
+│   └── src/
+└── supabase/  # Configs do Supabase/SQL quando necessário
+```
+
+### Boas Práticas
+- **Gitflow simplificado**: `main` (produção), `develop` (dev), `feature/...` (PRs → `develop`)
+- **Conventional Commits**: `feat:`, `fix:`, `docs:`, etc.
+- **Variáveis de Ambiente**: nunca comitar segredos; usar `.env` local e env vars no Render
+- **CDD/Component-Driven** no frontend (Storybook) e **tipagem** total com TypeScript
+
+### Roadmap por Fases
+- `v1.0 - Foundation`: CRUD de Tools no admin (Payload) + listagem/detalhe no site (Astro)
+- `v1.1 - Discovery`: Categorias/Tags no admin e filtros no frontend
+- `v1.2 - AI Assistant`: geração de textos (OpenAI) e imagens (Runway) no admin
+- `v1.3 - AI Concierge`: busca semântica/chat no frontend com embeddings e `pgvector`
+
+### Modelagem (alto nível)
+- `Users`, `Media`, `Tools` na v1.0; adicionar `Categories`/`Tags` na v1.1;
+- `GeneratedImages` e versionamento de imagens IA na v1.2;
+- Campo `contentVector` (vetor/pgvector) em `Tools` para a v1.3 (hook do Payload preenche);
+- Consulte os ERDs e tabelas nos documentos base acima para os campos.

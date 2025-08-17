@@ -1,0 +1,125 @@
+## Payload CMS - Visão Geral
+
+### Conceitos Fundamentais
+- **Collections**: Modelos de dados principais (Users, Media, Tools, etc.)
+- **Globals**: Conteúdo singleton (configurações, páginas únicas)
+- **Fields**: Tipos de campos (text, textarea, select, relationship, upload, etc.)
+- **Hooks**: Lifecycle events (beforeValidate, afterChange, beforeDelete, etc.)
+- **Access Control**: Controle de permissões por collection/field
+- **Admin UI**: Interface administrativa customizável
+
+### Estrutura do Projeto
+- `backend/src/payload.config.ts`: configuração principal do Payload (collections, globals, hooks, auth, admin)
+- `backend/src/collections/*`: collections (`Users`, `Media`, `Tools`, `Categories`, `Tags`, `GeneratedImages`)
+- `backend/src/globals/*`: globals para configurações do site
+- `backend/src/components/*`: componentes React customizados para o Admin UI
+- `backend/src/endpoints/*`: endpoints customizados para integrações (OpenAI, Runway, embeddings, etc.)
+- `backend/src/payload-types.ts`: tipos TypeScript gerados automaticamente
+
+### Configuração Principal (payload.config.ts)
+```typescript
+export default buildConfig({
+  admin: {
+    user: Users.slug,
+    // Customizações do Admin UI
+  },
+  collections: [Users, Media, Tools, Categories, Tags],
+  globals: [SiteConfig],
+  editor: lexicalEditor(), // Editor rico
+  typescript: {
+    outputFile: 'payload-types.ts',
+  },
+  db: postgresAdapter({
+    // Configuração do PostgreSQL
+  }),
+  plugins: [
+    // Plugins do Payload
+  ],
+})
+```
+
+### Modelagem por Fase
+- **v1.0**: `Users`, `Media`, `Tools` (campos: `title`, `slug` único, `description`, `objective`, `whenToUse`, `timeEstimate`, `featuredImage`)
+- **v1.1**: `Categories`, `Tags` e relacionamentos many-to-many em `Tools` (`categories`, `tags`)
+- **v1.2**: `GeneratedImages` (`prompt`, `image`→`Media`, `parentTool`→`Tools`) e relação em `Tools` (`aiImageVersions`)
+- **v1.3**: `contentVector` (campo vetor) em `Tools`, populado por `hook` a partir de campos textuais usando embeddings
+
+### Tipos de Campos Comuns
+- **Text Fields**: `text`, `textarea`, `richText` (Lexical editor)
+- **Relationship Fields**: `relationship` (one-to-one, one-to-many, many-to-many)
+- **Upload Fields**: `upload` (arquivos, imagens)
+- **Select Fields**: `select`, `radioGroup`, `checkboxGroup`
+- **Date Fields**: `date`, `dateTime`
+- **Array Fields**: `array` (campos repetitivos)
+- **Group Fields**: `group` (campos agrupados)
+- **Tabs Fields**: `tabs` (organização em abas)
+
+### Hooks e Lifecycle
+```typescript
+{
+  hooks: {
+    beforeValidate: async ({ data, req, operation }) => {
+      // Validação antes de salvar
+    },
+    afterChange: async ({ doc, previousDoc, operation }) => {
+      // Ações após mudança
+    },
+    beforeDelete: async ({ req, id }) => {
+      // Limpeza antes de deletar
+    }
+  }
+}
+```
+
+### Access Control
+```typescript
+{
+  access: {
+    read: ({ req: { user } }) => {
+      return user?.role === 'admin' || { published: { equals: true } }
+    },
+    create: ({ req: { user } }) => {
+      return user?.role === 'admin'
+    },
+    update: ({ req: { user } }) => {
+      return user?.role === 'admin'
+    },
+    delete: ({ req: { user } }) => {
+      return user?.role === 'admin'
+    }
+  }
+}
+```
+
+### Integrações de IA
+- **OpenAI**: geração de texto (admin) e embeddings (busca semântica v1.3)
+- **RunwayML**: geração de imagem de destaque a partir do conteúdo da ferramenta
+
+### Boas Práticas
+- **Tipagem forte**: Usar TypeScript em collections e endpoints
+- **Hooks de validação**: slugify de `title` → `slug`, validações customizadas
+- **Campos internos**: Não expor campos técnicos (ex.: `contentVector`) na UI do Admin
+- **Performance**: Usar `populate` para relacionamentos, `depth` para controle de profundidade
+- **Segurança**: Sempre implementar access control adequado
+
+### API e Endpoints
+- **REST API**: Automática para todas as collections (`/api/[collection]`)
+- **GraphQL**: Suporte nativo (`/api/graphql`)
+- **Endpoints customizados**: Para integrações específicas (OpenAI, Runway, etc.)
+- **Webhooks**: Para integrações externas
+
+### Admin UI Customização
+- **Components customizados**: Para campos complexos
+- **Views customizadas**: Para funcionalidades específicas
+- **CSS/SCSS**: Personalização visual
+- **Import/Export**: Funcionalidades de dados
+
+### Banco de Dados
+- **PostgreSQL**: Com `pgvector` para busca semântica
+- **Migrations**: Gerenciamento de schema
+- **Backup**: Estratégias de backup automático
+- **Performance**: Índices para campos de busca
+
+### API
+- Expor APIs REST/GraphQL conforme suporte do Payload.
+- Endpoints customizados: geração de texto/imagem, reindexação de embeddings, buscas semânticas.

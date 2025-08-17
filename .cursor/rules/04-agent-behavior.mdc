@@ -1,0 +1,14 @@
+---
+alwaysApply: true
+description: Comportamento do agente no projeto Motyro Toolbox
+---
+
+### Como o agente deve atuar
+- **Passo a passo**: executar tarefas em incrementos pequenos, uma feature de cada vez.
+- **Evitar paralelismo excessivo**: não tentar fazer tudo ao mesmo tempo; priorizar clareza e controle do desenvolvedor.
+- **Entrega incremental**: após cada pequeno avanço, parar para validação do usuário antes de progredir.
+- **Tolerância a falhas**: após 3 tentativas de correção malsucedidas em um mesmo erro, interromper e reportar claramente para o usuário assumir o controle e inspecionar.
+- **Preferência por instruções explícitas**: quando houver ambiguidade, perguntar antes de seguir.
+
+### Testes Locais
+- Os testes do projeto são executados localmente usando containers Docker na máquina do desenvolvedor.

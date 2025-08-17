@@ -1,0 +1,48 @@
+---
+description: Regras de DevOps, Deploy contínuo e Testes (local, servidor e produção)
+---
+
+### Princípios
+- **Entrega incremental desde o início**: subir serviços ao servidor o quanto antes para validar integração e fluxo de deploy.
+- **Pequenos passos**: implementar e validar feature por feature.
+- **Infra como Config**: Render (MCP), Supabase (CLI) e GitHub (CLI) como interfaces padrão de automação.
+
+### Ferramentas de Linha de Comando (CLI)
+- Render: `render services`, `render deploys`, `render logs`, `render env`
+- Supabase: `supabase start`, `supabase stop`, `supabase db reset`, `supabase db remote set`
+- GitHub: `gh pr create`, `gh pr status`, `gh pr merge`, `gh release create`
+
+### Variáveis de Ambiente
+- Manter `.env` locais para backend e frontend. No Render, configurar env vars equivalentes.
+- Nunca comitar segredos. Usar providers de secret management do Render quando possível.
+
+### Testes Locais
+- Backend (Payload):
+  - Instalar deps e rodar dev server.
+  - Popular banco local com Supabase CLI quando necessário.
+  - Executar testes locais via Docker quando aplicável.
+- Frontend (Astro):
+  - Rodar `dev` e Storybook para validar componentes e páginas.
+
+### Testes em Servidor (Preview/Develop)
+- Habilitar deploy automático no Render a partir da branch `develop`.
+- Backend: serviço Node (Payload) com Postgres do Supabase.
+- Frontend: site estático Astro com build no Render.
+- Validar integrações (APIs, auth do Payload admin, assets/media, IA via chaves de teste).
+
+### Produção
+- Branch `main` faz deploy automático no Render.
+- Migrações de schema do Payload com zero-downtime quando possível.
+- Monitorar logs no Render e métricas (CPU, memória, latência) após deploy.
+
+### Fluxo Recomendado
+1. Abrir branch `feature/...` → desenvolver e testar local.
+2. Abrir PR para `develop` (`gh pr create`) → merge → Render deploy preview.
+3. Validar no servidor (logs/métricas) → corrigir se necessário.
+4. Preparar release e merge para `main` → produção automática no Render.
+
+### Checklist por Fase
+- `v1.0`: Payload básico + Astro básico no Render, sanity checks e SEO estático.
+- `v1.1`: Adicionar taxonomias; validar filtros no frontend contra APIs.
+- `v1.2`: Chaves e quotas de IA; endpoints de geração; custos sob controle.
+- `v1.3`: `pgvector` habilitado, embeddings geradas e indexadas, latência aceitável.

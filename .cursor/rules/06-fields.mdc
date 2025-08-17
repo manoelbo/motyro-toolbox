@@ -1,0 +1,788 @@
+## Payload Fields - Guia Completo
+
+### Estrutura Básica de um Field
+```typescript
+{
+  name: 'fieldName',        // Nome do campo no banco
+  type: 'text',            // Tipo do campo
+  required: true,          // Obrigatório
+  unique: false,           // Valor único
+  defaultValue: '',        // Valor padrão
+  admin: {                 // Configurações do Admin UI
+    description: 'Descrição do campo',
+    position: 'sidebar',   // Posição no formulário
+  },
+  validate: (value) => {   // Validação customizada
+    return true
+  },
+  hooks: {                 // Hooks específicos do campo
+    beforeValidate: async ({ value, data }) => value,
+    beforeChange: async ({ value, data }) => value,
+  }
+}
+```
+
+### Tipos de Campos Principais
+
+#### **Campos de Texto**
+
+##### **text** - Texto simples
+```typescript
+{
+  name: 'title',
+  type: 'text',
+  required: true,
+  minLength: 3,
+  maxLength: 100,
+  unique: true,
+  admin: {
+    placeholder: 'Digite o título...',
+    description: 'Título principal do conteúdo',
+  },
+  validate: (value) => {
+    if (value.includes('spam')) {
+      return 'Não pode conter spam'
+    }
+    return true
+  }
+}
+```
+
+##### **textarea** - Texto longo
+```typescript
+{
+  name: 'description',
+  type: 'textarea',
+  required: true,
+  rows: 4,
+  maxLength: 500,
+  admin: {
+    placeholder: 'Descreva o conteúdo...',
+    description: 'Descrição detalhada',
+  }
+}
+```
+
+##### **email** - Email
+```typescript
+{
+  name: 'email',
+  type: 'email',
+  required: true,
+  unique: true,
+  admin: {
+    description: 'Email de contato',
+  },
+  validate: async (value, { siblingData, user, id, operation }) => {
+    // Validação customizada de email
+    if (!value) return 'Email é obrigatório'
+    
+    const existingUser = await payload.find({
+      collection: 'users',
+      where: {
+        email: { equals: value },
+        id: { not_equals: id }
+      }
+    })
+    
+    if (existingUser.docs.length > 0) {
+      return 'Email já está em uso'
+    }
+    
+    return true
+  }
+}
+```
+
+##### **richText** - Editor rico (Lexical)
+```typescript
+{
+  name: 'content',
+  type: 'richText',
+  required: true,
+  admin: {
+    description: 'Conteúdo principal com formatação',
+    elements: [
+      'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+      'blockquote', 'link', 'ol', 'ul', 'indent'
+    ],
+    leaves: [
+      'bold', 'italic', 'underline', 'strikethrough', 'code'
+    ],
+  },
+  hooks: {
+    beforeChange: async ({ value, data }) => {
+      // Sanitizar conteúdo HTML se necessário
+      return value
+    }
+  }
+}
+```
+
+#### **Campos de Número**
+
+##### **number** - Número
+```typescript
+{
+  name: 'price',
+  type: 'number',
+  required: true,
+  min: 0,
+  max: 999999,
+  admin: {
+    description: 'Preço em centavos',
+    step: 100, // Incremento de 1 real
+  }
+}
+```
+
+##### **number** - Com formatação
+```typescript
+{
+  name: 'rating',
+  type: 'number',
+  min: 1,
+  max: 5,
+  admin: {
+    description: 'Avaliação de 1 a 5',
+    step: 0.5,
+  }
+}
+```
+
+#### **Campos de Data**
+
+##### **date** - Data
+```typescript
+{
+  name: 'publishedAt',
+  type: 'date',
+  admin: {
+    date: {
+      pickerAppearance: 'dayAndTime',
+      displayFormat: 'dd/MM/yyyy HH:mm',
+    },
+    description: 'Data de publicação',
+  }
+}
+```
+
+##### **dateTime** - Data e hora
+```typescript
+{
+  name: 'expiresAt',
+  type: 'dateTime',
+  admin: {
+    date: {
+      pickerAppearance: 'timeOnly',
+    },
+    description: 'Data de expiração',
+  }
+}
+```
+
+#### **Campos de Seleção**
+
+##### **select** - Seleção única
+```typescript
+{
+  name: 'status',
+  type: 'select',
+  required: true,
+  options: [
+    { label: 'Rascunho', value: 'draft' },
+    { label: 'Publicado', value: 'published' },
+    { label: 'Arquivado', value: 'archived' }
+  ],
+  defaultValue: 'draft',
+  admin: {
+    description: 'Status do conteúdo',
+  }
+}
+```
+
+##### **select** - Com grupos
+```typescript
+{
+  name: 'category',
+  type: 'select',
+  options: [
+    {
+      label: 'Tecnologia',
+      options: [
+        { label: 'Programação', value: 'programming' },
+        { label: 'Design', value: 'design' },
+        { label: 'DevOps', value: 'devops' }
+      ]
+    },
+    {
+      label: 'Negócios',
+      options: [
+        { label: 'Marketing', value: 'marketing' },
+        { label: 'Vendas', value: 'sales' },
+        { label: 'Finanças', value: 'finance' }
+      ]
+    }
+  ]
+}
+```
+
+##### **radioGroup** - Seleção única
+```typescript
+{
+  name: 'priority',
+  type: 'radioGroup',
+  options: [
+    { label: 'Baixa', value: 'low' },
+    { label: 'Média', value: 'medium' },
+    { label: 'Alta', value: 'high' }
+  ],
+  defaultValue: 'medium',
+  admin: {
+    layout: 'horizontal',
+  }
+}
+```
+
+##### **checkboxGroup** - Seleção múltipla
+```typescript
+{
+  name: 'tags',
+  type: 'checkboxGroup',
+  options: [
+    { label: 'Tecnologia', value: 'tech' },
+    { label: 'Design', value: 'design' },
+    { label: 'Marketing', value: 'marketing' },
+    { label: 'Inovação', value: 'innovation' }
+  ],
+  admin: {
+    layout: 'horizontal',
+    description: 'Selecione as tags relevantes',
+  }
+}
+```
+
+#### **Campos de Relacionamento**
+
+##### **relationship** - Um para um
+```typescript
+{
+  name: 'author',
+  type: 'relationship',
+  relationTo: 'users',
+  required: true,
+  hasMany: false, // Padrão
+  admin: {
+    description: 'Autor do conteúdo',
+    isSortable: true,
+  }
+}
+```
+
+##### **relationship** - Um para muitos
+```typescript
+{
+  name: 'comments',
+  type: 'relationship',
+  relationTo: 'comments',
+  hasMany: true,
+  admin: {
+    description: 'Comentários do post',
+    isSortable: true,
+  }
+}
+```
+
+##### **relationship** - Com filtros
+```typescript
+{
+  name: 'featuredImage',
+  type: 'relationship',
+  relationTo: 'media',
+  filterOptions: {
+    mimeType: { contains: 'image' },
+    published: { equals: true }
+  },
+  admin: {
+    description: 'Imagem de destaque',
+  }
+}
+```
+
+#### **Campos de Upload**
+
+##### **upload** - Arquivo
+```typescript
+{
+  name: 'document',
+  type: 'upload',
+  relationTo: 'media',
+  required: true,
+  filterOptions: {
+    mimeType: { in: ['application/pdf', 'application/msword'] }
+  },
+  admin: {
+    description: 'Documento em PDF ou Word',
+  }
+}
+```
+
+##### **upload** - Imagem
+```typescript
+{
+  name: 'featuredImage',
+  type: 'upload',
+  relationTo: 'media',
+  required: true,
+  filterOptions: {
+    mimeType: { contains: 'image' }
+  },
+  admin: {
+    description: 'Imagem de destaque',
+  }
+}
+```
+
+#### **Campos de Array**
+
+##### **array** - Lista simples
+```typescript
+{
+  name: 'steps',
+  type: 'array',
+  fields: [
+    {
+      name: 'title',
+      type: 'text',
+      required: true,
+    },
+    {
+      name: 'description',
+      type: 'textarea',
+    },
+    {
+      name: 'image',
+      type: 'upload',
+      relationTo: 'media',
+    }
+  ],
+  admin: {
+    initCollapsed: true,
+    description: 'Passos do processo',
+  }
+}
+```
+
+##### **array** - Com validação
+```typescript
+{
+  name: 'gallery',
+  type: 'array',
+  minRows: 1,
+  maxRows: 10,
+  fields: [
+    {
+      name: 'image',
+      type: 'upload',
+      relationTo: 'media',
+      required: true,
+      filterOptions: {
+        mimeType: { contains: 'image' }
+      }
+    },
+    {
+      name: 'caption',
+      type: 'text',
+    }
+  ],
+  admin: {
+    initCollapsed: true,
+    description: 'Galeria de imagens (máx. 10)',
+  }
+}
+```
+
+#### **Campos de Grupo**
+
+##### **group** - Agrupamento simples
+```typescript
+{
+  name: 'seo',
+  type: 'group',
+  fields: [
+    {
+      name: 'title',
+      type: 'text',
+      label: 'SEO Title',
+      admin: {
+        description: 'Título para SEO (máx. 60 chars)',
+      }
+    },
+    {
+      name: 'description',
+      type: 'textarea',
+      label: 'Meta Description',
+      maxLength: 160,
+      admin: {
+        description: 'Descrição para SEO (máx. 160 chars)',
+      }
+    },
+    {
+      name: 'keywords',
+      type: 'text',
+      label: 'Keywords',
+      admin: {
+        description: 'Palavras-chave separadas por vírgula',
+      }
+    }
+  ],
+  admin: {
+    description: 'Configurações de SEO',
+  }
+}
+```
+
+##### **group** - Com validação
+```typescript
+{
+  name: 'contact',
+  type: 'group',
+  fields: [
+    {
+      name: 'email',
+      type: 'email',
+      required: true,
+    },
+    {
+      name: 'phone',
+      type: 'text',
+      validate: (value) => {
+        if (value && !/^\+?[\d\s\-\(\)]+$/.test(value)) {
+          return 'Formato de telefone inválido'
+        }
+        return true
+      }
+    }
+  ],
+  admin: {
+    description: 'Informações de contato',
+  }
+}
+```
+
+#### **Campos de Abas (Tabs)**
+
+##### **tabs** - Organização em abas
+```typescript
+{
+  name: 'content',
+  type: 'tabs',
+  tabs: [
+    {
+      label: 'Conteúdo',
+      fields: [
+        {
+          name: 'title',
+          type: 'text',
+          required: true,
+        },
+        {
+          name: 'body',
+          type: 'richText',
+          required: true,
+        },
+        {
+          name: 'featuredImage',
+          type: 'upload',
+          relationTo: 'media',
+        }
+      ]
+    },
+    {
+      label: 'SEO',
+      fields: [
+        {
+          name: 'metaTitle',
+          type: 'text',
+          admin: {
+            description: 'Título para SEO',
+          }
+        },
+        {
+          name: 'metaDescription',
+          type: 'textarea',
+          admin: {
+            description: 'Descrição para SEO',
+          }
+        },
+        {
+          name: 'canonicalUrl',
+          type: 'text',
+          admin: {
+            description: 'URL canônica',
+          }
+        }
+      ]
+    },
+    {
+      label: 'Configurações',
+      fields: [
+        {
+          name: 'published',
+          type: 'checkbox',
+          defaultValue: false,
+        },
+        {
+          name: 'featured',
+          type: 'checkbox',
+          defaultValue: false,
+        },
+        {
+          name: 'allowComments',
+          type: 'checkbox',
+          defaultValue: true,
+        }
+      ]
+    }
+  ]
+}
+```
+
+#### **Campos Especiais**
+
+##### **checkbox** - Checkbox simples
+```typescript
+{
+  name: 'published',
+  type: 'checkbox',
+  defaultValue: false,
+  admin: {
+    description: 'Publicar este conteúdo',
+  }
+}
+```
+
+##### **code** - Editor de código
+```typescript
+{
+  name: 'customCSS',
+  type: 'code',
+  admin: {
+    language: 'css',
+    description: 'CSS customizado',
+  }
+}
+```
+
+##### **json** - Campo JSON
+```typescript
+{
+  name: 'metadata',
+  type: 'json',
+  admin: {
+    description: 'Metadados em formato JSON',
+  }
+}
+```
+
+##### **point** - Coordenadas geográficas
+```typescript
+{
+  name: 'location',
+  type: 'point',
+  admin: {
+    description: 'Localização no mapa',
+  }
+}
+```
+
+### Configurações do Admin UI
+
+#### **Posicionamento**
+```typescript
+admin: {
+  position: 'sidebar', // 'main' ou 'sidebar'
+  width: '50%',        // Largura do campo
+  style: {             // Estilos CSS
+    backgroundColor: '#f5f5f5',
+  },
+  condition: (data) => data.status === 'published', // Condição para exibir
+}
+```
+
+#### **Validação e Formatação**
+```typescript
+admin: {
+  description: 'Descrição do campo',
+  placeholder: 'Texto de exemplo',
+  readOnly: false,
+  disabled: false,
+  required: true,
+  validate: (value) => {
+    // Validação customizada
+    return true
+  }
+}
+```
+
+### Hooks de Campos
+
+#### **Hooks Disponíveis**
+```typescript
+hooks: {
+  beforeValidate: async ({ value, data, siblingData, user, id, operation }) => {
+    // Executa antes da validação
+    return value
+  },
+  
+  beforeChange: async ({ value, data, siblingData, user, id, operation }) => {
+    // Executa antes de salvar
+    return value
+  },
+  
+  afterChange: async ({ value, data, siblingData, user, id, operation }) => {
+    // Executa após salvar
+    return value
+  },
+  
+  afterRead: async ({ value, data, siblingData, user, id }) => {
+    // Executa após ler do banco
+    return value
+  }
+}
+```
+
+### Consumo de Fields no Frontend
+
+#### **Tipos TypeScript Gerados**
+```typescript
+// payload-types.ts
+export interface Tool {
+  id: string
+  title: string
+  slug: string
+  description: string
+  featuredImage: Media | string
+  content: {
+    objective: string
+    whenToUse: any // richText
+    timeEstimate: string
+  }
+  seo: {
+    metaTitle?: string
+    metaDescription?: string
+  }
+  published: boolean
+  createdAt: string
+  updatedAt: string
+}
+```
+
+#### **Uso em Componentes React**
+```typescript
+// Componente que consome os campos
+interface ToolCardProps {
+  tool: Tool
+}
+
+const ToolCard: React.FC<ToolCardProps> = ({ tool }) => {
+  return (
+    <div className="tool-card">
+      <h3>{tool.title}</h3>
+      <p>{tool.description}</p>
+      {tool.featuredImage && (
+        <img 
+          src={typeof tool.featuredImage === 'string' 
+            ? tool.featuredImage 
+            : tool.featuredImage.url
+          } 
+          alt={tool.title}
+        />
+      )}
+      <div className="tool-meta">
+        <span>Tempo: {tool.content.timeEstimate}</span>
+        <span>Status: {tool.published ? 'Publicado' : 'Rascunho'}</span>
+      </div>
+    </div>
+  )
+}
+```
+
+#### **Uso em Astro (SSG)**
+```typescript
+// pages/tools/[slug].astro
+---
+import { getPayload } from 'payload'
+import type { Tool } from '../payload-types'
+
+export async function getStaticPaths() {
+  const payload = await getPayload()
+  const tools = await payload.find({
+    collection: 'tools',
+    where: {
+      published: { equals: true }
+    }
+  })
+
+  return tools.docs.map((tool: Tool) => ({
+    params: { slug: tool.slug },
+    props: { tool }
+  }))
+}
+
+const { tool } = Astro.props
+---
+
+<html>
+  <head>
+    <title>{tool.seo?.metaTitle || tool.title}</title>
+    <meta name="description" content={tool.seo?.metaDescription || tool.description} />
+  </head>
+  <body>
+    <h1>{tool.title}</h1>
+    <p>{tool.description}</p>
+    <div class="tool-content">
+      <h2>Objetivo</h2>
+      <p>{tool.content.objective}</p>
+      
+      <h2>Quando Usar</h2>
+      <!-- Renderizar richText -->
+      <div set:html={tool.content.whenToUse} />
+      
+      <p><strong>Tempo estimado:</strong> {tool.content.timeEstimate}</p>
+    </div>
+  </body>
+</html>
+```
+
+### Boas Práticas
+
+#### **Nomenclatura**
+- Use `camelCase` para `name`
+- Use `snake_case` para `slug` quando necessário
+- Use labels descritivos em português
+
+#### **Validação**
+- Sempre valide campos obrigatórios
+- Use validações customizadas para regras de negócio
+- Implemente validações assíncronas quando necessário
+
+#### **Performance**
+- Use `populate` para relacionamentos necessários
+- Evite queries desnecessárias em hooks
+- Use `indexes` para campos de busca
+
+#### **UX/UI**
+- Use `admin.description` para orientar usuários
+- Agrupe campos relacionados em `group` ou `tabs`
+- Use `position: 'sidebar'` para campos secundários
+- Implemente `condition` para mostrar/ocultar campos
+
+#### **Segurança**
+- Sempre implemente `access` control
+- Valide e sanitize dados de entrada
+- Use `readOnly` para campos que não devem ser editados
+description:
+globs:
+alwaysApply: false
+---

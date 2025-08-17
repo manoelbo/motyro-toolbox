@@ -1,0 +1,496 @@
+## Payload Collections - Guia Completo
+
+### Estrutura Básica de uma Collection
+```typescript
+import type { CollectionConfig } from 'payload'
+
+export const MyCollection: CollectionConfig = {
+  slug: 'my-collection',
+  admin: {
+    useAsTitle: 'title', // Campo usado como título no admin
+    defaultColumns: ['title', 'createdAt'], // Colunas padrão na listagem
+  },
+  access: {
+    read: () => true,
+    create: ({ req: { user } }) => Boolean(user),
+    update: ({ req: { user } }) => Boolean(user),
+    delete: ({ req: { user } }) => user?.role === 'admin',
+  },
+  fields: [
+    // Definição dos campos
+  ],
+  hooks: {
+    // Lifecycle hooks
+  },
+}
+```
+
+### Configurações Principais
+
+#### **slug** (obrigatório)
+- Identificador único da collection
+- Usado nas URLs da API: `/api/my-collection`
+- Deve ser singular e em kebab-case
+
+#### **admin** (opcional)
+```typescript
+admin: {
+  useAsTitle: 'title', // Campo principal para exibição
+  defaultColumns: ['title', 'author', 'createdAt'],
+  group: 'Content', // Agrupa no menu do admin
+  description: 'Descrição da collection',
+  pagination: {
+    defaultLimit: 10,
+    limits: [10, 25, 50, 100],
+  },
+}
+```
+
+#### **access** (opcional)
+```typescript
+access: {
+  // Função que retorna true/false ou objeto de filtro
+  read: ({ req: { user } }) => {
+    return user?.role === 'admin' || { published: { equals: true } }
+  },
+  create: ({ req: { user } }) => Boolean(user),
+  update: ({ req: { user } }) => Boolean(user),
+  delete: ({ req: { user } }) => user?.role === 'admin',
+  
+  // Controle por campo
+  read: {
+    published: ({ req: { user } }) => user?.role === 'admin',
+  }
+}
+```
+
+### Tipos de Campos Principais
+
+#### **Campos de Texto**
+```typescript
+{
+  name: 'title',
+  type: 'text',
+  required: true,
+  unique: true,
+  minLength: 3,
+  maxLength: 100,
+  validate: (value) => {
+    if (value.includes('spam')) {
+      return 'Não pode conter spam'
+    }
+    return true
+  }
+},
+{
+  name: 'description',
+  type: 'textarea',
+  required: true,
+  rows: 4,
+},
+{
+  name: 'content',
+  type: 'richText', // Editor Lexical
+  required: true,
+}
+```
+
+#### **Campos de Relacionamento**
+```typescript
+{
+  name: 'author',
+  type: 'relationship',
+  relationTo: 'users', // Collection relacionada
+  required: true,
+  hasMany: false, // one-to-one (padrão)
+},
+{
+  name: 'categories',
+  type: 'relationship',
+  relationTo: 'categories',
+  hasMany: true, // many-to-many
+  filterOptions: {
+    // Filtros para opções disponíveis
+    published: { equals: true }
+  }
+}
+```
+
+#### **Campos de Upload**
+```typescript
+{
+  name: 'featuredImage',
+  type: 'upload',
+  relationTo: 'media', // Collection de mídia
+  required: true,
+  filterOptions: {
+    mimeType: { contains: 'image' }
+  }
+}
+```
+
+#### **Campos de Seleção**
+```typescript
+{
+  name: 'status',
+  type: 'select',
+  required: true,
+  options: [
+    { label: 'Rascunho', value: 'draft' },
+    { label: 'Publicado', value: 'published' },
+    { label: 'Arquivado', value: 'archived' }
+  ],
+  defaultValue: 'draft',
+},
+{
+  name: 'tags',
+  type: 'checkboxGroup',
+  options: [
+    { label: 'Tecnologia', value: 'tech' },
+    { label: 'Design', value: 'design' },
+    { label: 'Marketing', value: 'marketing' }
+  ]
+}
+```
+
+#### **Campos de Data**
+```typescript
+{
+  name: 'publishedAt',
+  type: 'date',
+  admin: {
+    date: {
+      pickerAppearance: 'dayAndTime',
+      displayFormat: 'dd/MM/yyyy HH:mm',
+    }
+  }
+},
+{
+  name: 'expiresAt',
+  type: 'dateTime',
+  admin: {
+    date: {
+      pickerAppearance: 'timeOnly',
+    }
+  }
+}
+```
+
+#### **Campos de Array**
+```typescript
+{
+  name: 'steps',
+  type: 'array',
+  fields: [
+    {
+      name: 'title',
+      type: 'text',
+      required: true,
+    },
+    {
+      name: 'description',
+      type: 'textarea',
+    },
+    {
+      name: 'image',
+      type: 'upload',
+      relationTo: 'media',
+    }
+  ],
+  admin: {
+    initCollapsed: true,
+  }
+}
+```
+
+#### **Campos de Grupo**
+```typescript
+{
+  name: 'seo',
+  type: 'group',
+  fields: [
+    {
+      name: 'title',
+      type: 'text',
+      label: 'SEO Title',
+    },
+    {
+      name: 'description',
+      type: 'textarea',
+      label: 'Meta Description',
+    },
+    {
+      name: 'keywords',
+      type: 'text',
+      label: 'Keywords',
+    }
+  ]
+}
+```
+
+#### **Campos de Abas (Tabs)**
+```typescript
+{
+  name: 'content',
+  type: 'tabs',
+  tabs: [
+    {
+      label: 'Conteúdo',
+      fields: [
+        {
+          name: 'title',
+          type: 'text',
+          required: true,
+        },
+        {
+          name: 'body',
+          type: 'richText',
+        }
+      ]
+    },
+    {
+      label: 'SEO',
+      fields: [
+        {
+          name: 'metaTitle',
+          type: 'text',
+        },
+        {
+          name: 'metaDescription',
+          type: 'textarea',
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Hooks de Lifecycle
+
+#### **Hooks Principais**
+```typescript
+hooks: {
+  beforeValidate: async ({ data, req, operation }) => {
+    // Executa antes da validação
+    if (data.title) {
+      data.slug = data.title.toLowerCase().replace(/\s+/g, '-')
+    }
+    return data
+  },
+  
+  beforeChange: async ({ data, req, operation }) => {
+    // Executa antes de salvar
+    if (operation === 'create') {
+      data.createdBy = req.user.id
+    }
+    return data
+  },
+  
+  afterChange: async ({ doc, previousDoc, operation }) => {
+    // Executa após salvar
+    if (operation === 'create') {
+      // Enviar notificação, etc.
+    }
+  },
+  
+  beforeDelete: async ({ req, id }) => {
+    // Executa antes de deletar
+    // Verificar dependências, etc.
+  },
+  
+  afterDelete: async ({ req, id, doc }) => {
+    // Executa após deletar
+    // Limpeza de arquivos, etc.
+  }
+}
+```
+
+### Validações Customizadas
+
+#### **Validação de Campo**
+```typescript
+{
+  name: 'email',
+  type: 'email',
+  validate: async (value, { siblingData, user, id, operation }) => {
+    if (!value) return 'Email é obrigatório'
+    
+    // Verificar se email já existe
+    const existingUser = await payload.find({
+      collection: 'users',
+      where: {
+        email: { equals: value },
+        id: { not_equals: id }
+      }
+    })
+    
+    if (existingUser.docs.length > 0) {
+      return 'Email já está em uso'
+    }
+    
+    return true
+  }
+}
+```
+
+### Configurações Avançadas
+
+#### **Indexação e Performance**
+```typescript
+{
+  indexes: [
+    {
+      name: 'title_slug',
+      fields: ['title', 'slug'],
+    },
+    {
+      name: 'published_at',
+      fields: ['publishedAt'],
+    }
+  ]
+}
+```
+
+#### **Endpoints Customizados**
+```typescript
+{
+  endpoints: [
+    {
+      path: '/publish',
+      method: 'post',
+      handler: async (req, res, next) => {
+        const { id } = req.params
+        const doc = await payload.update({
+          collection: 'posts',
+          id,
+          data: { published: true, publishedAt: new Date() }
+        })
+        res.json(doc)
+      }
+    }
+  ]
+}
+```
+
+### Boas Práticas
+
+#### **Nomenclatura**
+- Use `slug` em kebab-case: `blog-posts`
+- Use `name` em camelCase: `blogPosts`
+- Use `label` descritivo: `Blog Posts`
+
+#### **Organização**
+- Agrupe campos relacionados em `group` ou `tabs`
+- Use `admin.description` para documentar collections
+- Mantenha `access` control sempre definido
+
+#### **Performance**
+- Use `populate` para relacionamentos necessários
+- Implemente `indexes` para campos de busca
+- Evite queries desnecessárias em hooks
+
+#### **Segurança**
+- Sempre implemente `access` control
+- Valide dados em `beforeValidate`
+- Use `sanitize` para campos de texto quando necessário
+
+### Exemplos de Collections do Projeto
+
+#### **Tools Collection (v1.0)**
+```typescript
+export const Tools: CollectionConfig = {
+  slug: 'tools',
+  admin: {
+    useAsTitle: 'title',
+    group: 'Content',
+  },
+  access: {
+    read: () => true,
+    create: ({ req: { user } }) => user?.role === 'admin',
+    update: ({ req: { user } }) => user?.role === 'admin',
+    delete: ({ req: { user } }) => user?.role === 'admin',
+  },
+  fields: [
+    {
+      name: 'title',
+      type: 'text',
+      required: true,
+    },
+    {
+      name: 'slug',
+      type: 'text',
+      required: true,
+      unique: true,
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'description',
+      type: 'textarea',
+      required: true,
+    },
+    {
+      name: 'featuredImage',
+      type: 'upload',
+      relationTo: 'media',
+      required: true,
+    },
+    {
+      name: 'content',
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Conteúdo',
+          fields: [
+            {
+              name: 'objective',
+              type: 'textarea',
+              required: true,
+            },
+            {
+              name: 'whenToUse',
+              type: 'richText',
+              required: true,
+            },
+            {
+              name: 'timeEstimate',
+              type: 'text',
+              admin: {
+                description: 'Ex: 30 minutos, 2 horas',
+              },
+            },
+          ],
+        },
+        {
+          label: 'SEO',
+          fields: [
+            {
+              name: 'metaTitle',
+              type: 'text',
+            },
+            {
+              name: 'metaDescription',
+              type: 'textarea',
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  hooks: {
+    beforeValidate: async ({ data }) => {
+      if (data.title && !data.slug) {
+        data.slug = data.title.toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/(^-|-$)/g, '')
+      }
+      return data
+    },
+  },
+}
+```
+description:
+globs:
+alwaysApply: false
+---
